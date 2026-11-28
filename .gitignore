@@ -37,3 +37,6 @@ vol-4/05-freedom-calculator/changed-output/
 vol-4/05-freedom-calculator/my-output/
 vol-4/05-freedom-calculator/my-config.json
 vol-4/05-freedom-calculator/changed-config.json
+
+# project-manager: build output
+project-manager/dist/
