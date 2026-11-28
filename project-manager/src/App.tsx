@@ -3,17 +3,26 @@ import { api, type Client, type Folder, type Project, type Summary } from "./api
 import { FolderModal } from "./components/FolderModal";
 import { ProjectCard } from "./components/ProjectCard";
 import { ProjectDetail } from "./components/ProjectDetail";
+import { ClientsView } from "./components/ClientsView";
 import { ProjectModal } from "./components/ProjectModal";
 import { ReportView } from "./components/ReportView";
 
 type Filter = "open" | "completed" | "all";
 type Editing = { project?: Project } | null;
-type Route = { view: "dashboard" } | { view: "project"; id: number } | { view: "reports" };
+type Route =
+  | { view: "dashboard" }
+  | { view: "project"; id: number }
+  | { view: "reports"; client?: number }
+  | { view: "clients" };
 
 function parseHash(): Route {
   const m = location.hash.match(/^#\/project\/(\d+)/);
   if (m) return { view: "project", id: Number(m[1]) };
-  if (location.hash.startsWith("#/reports")) return { view: "reports" };
+  if (location.hash.startsWith("#/reports")) {
+    const client = Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("client"));
+    return { view: "reports", client: client || undefined };
+  }
+  if (location.hash.startsWith("#/clients")) return { view: "clients" };
   return { view: "dashboard" };
 }
 const go = (hash: string) => (location.hash = hash);
@@ -123,6 +132,11 @@ export default function App() {
             <span className="nav-icon">▤</span>
             <span className="nav-label">Weekly reports</span>
           </button>
+          <button className={`nav-item ${route.view === "clients" ? "active" : ""}`} onClick={() => go("#/clients")}>
+            <span className="nav-icon">◎</span>
+            <span className="nav-label">Clients</span>
+            <span className="count">{clients.length}</span>
+          </button>
 
           <div className="nav-section">
             <span>Folders</span>
@@ -156,7 +170,9 @@ export default function App() {
           />
         )}
 
-        {route.view === "reports" && <ReportView clients={clients} />}
+        {route.view === "reports" && <ReportView key={route.client ?? 0} clients={clients} initialClientId={route.client} />}
+
+        {route.view === "clients" && <ClientsView clients={clients} onChanged={refresh} />}
 
         {onDashboard && (
           <>

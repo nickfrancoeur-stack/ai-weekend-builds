@@ -29,15 +29,16 @@ function toCsv(r: WeeklyReport, includeNotes: boolean) {
   return [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
 
-export function ReportView({ clients }: { clients: Client[] }) {
-  const [clientId, setClientId] = useState<number | undefined>(clients[0]?.id);
+export function ReportView({ clients, initialClientId }: { clients: Client[]; initialClientId?: number }) {
+  const [clientId, setClientId] = useState<number | undefined>(initialClientId ?? clients[0]?.id);
   const [week, setWeek] = useState(mondayOf(today()));
   const [includeNotes, setIncludeNotes] = useState(true);
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!clientId && clients[0]) setClientId(clients[0].id);
+    // Fall back to the first client if none is picked or the picked one was deleted.
+    if (clients.length && !clients.some((c) => c.id === clientId)) setClientId(clients[0].id);
   }, [clients, clientId]);
 
   useEffect(() => {

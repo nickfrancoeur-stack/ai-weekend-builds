@@ -22,6 +22,12 @@ A personal project management tool. React front end, Express API, and a Postgres
 - **Download PDF** opens the print dialog with the PDF file name filled in. **Download Excel (CSV)** gives one row per task or hardware item.
 - **Include task notes** lets you leave internal notes out of what you send.
 
+**Clients** (sidebar, then **Clients**)
+- Add, rename and delete clients. Every client shows its open and total projects and which folders default to it.
+- A **Weekly report** button on each client opens that client's report.
+- Names are unique regardless of case, so "Citi" and "citi" count as the same client.
+- A client that still has projects can't be deleted until you move them to another client, so nothing gets orphaned.
+
 A project's client defaults from its folder (Citi Projects → Citi, Non-Citi Projects → Non-Citi). You can change it per project, so a Development project can still be billed to Citi.
 
 ## Run it
@@ -50,8 +56,6 @@ pg_dump postgres://pm:pm@localhost:5432/project_manager > backup.sql
 psql postgres://pm:pm@localhost:5432/project_manager -c "\copy tasks TO 'tasks.csv' CSV HEADER"
 ```
 
-To add a client, insert a row: `INSERT INTO clients (name) VALUES ('Acme');`
-
 To change the schema, add a new numbered file in `db/` (for example `003_something.sql`) and run `npm run db:migrate`. Each file runs only once.
 
 ## Layout
@@ -66,7 +70,7 @@ src/               React UI: App.tsx, components/, styles.css
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/summary` | Project and task counts |
-| `GET /api/clients` | Clients |
+| `GET/POST /api/clients`, `PATCH/DELETE /api/clients/:id` | Clients with project counts. Deleting is blocked while a client has projects. |
 | `GET/POST /api/folders`, `DELETE /api/folders/:id` | Folders. Only empty folders can be deleted. |
 | `GET /api/projects?folder=&client=&status=&q=` | List projects with task progress and next due date |
 | `GET /api/projects/:id` | One project with its tasks, hardware and activity |

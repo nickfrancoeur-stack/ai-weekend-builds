@@ -22,8 +22,49 @@ projects.get("/summary", wrap(async (_req, res) => {
 
 // ---------- Clients ----------
 projects.get("/clients", wrap(async (_req, res) => {
-  const { rows } = await pool.query("SELECT * FROM clients ORDER BY sort_order, name");
+  const { rows } = await pool.query(`
+    SELECT c.*,
+      (SELECT count(*) FROM projects p WHERE p.client_id = c.id AND p.${OPEN})::int AS open_count,
+      (SELECT count(*) FROM projects p WHERE p.client_id = c.id)::int AS total_count,
+      coalesce((SELECT array_agg(f.name ORDER BY f.sort_order) FROM folders f WHERE f.client_id = c.id), '{}')
+        AS default_folders
+    FROM clients c ORDER BY c.sort_order, c.name`);
   res.json(rows);
+}));
+
+const uniqueName = (e: any) => {
+  if (e.code === "23505") throw new HttpError(409, "A client with that name already exists");
+  throw e;
+};
+
+projects.post("/clients", wrap(async (req, res) => {
+  const name = text(req.body.name, "Client name");
+  const { rows } = await pool
+    .query(
+      `INSERT INTO clients (name, sort_order)
+       VALUES ($1, (SELECT coalesce(max(sort_order), 0) + 1 FROM clients))
+       RETURNING *, 0 AS open_count, 0 AS total_count, '{}'::text[] AS default_folders`,
+      [name]
+    )
+    .catch(uniqueName);
+  res.status(201).json(rows[0]);
+}));
+
+projects.patch("/clients/:id", wrap(async (req, res) => {
+  const { rows } = await pool
+    .query("UPDATE clients SET name = $2 WHERE id = $1 RETURNING *", [id(req.params.id), text(req.body.name, "Client name")])
+    .catch(uniqueName);
+  if (!rows[0]) throw new HttpError(404, "Client not found");
+  res.json(rows[0]);
+}));
+
+projects.delete("/clients/:id", wrap(async (req, res) => {
+  const clientId = id(req.params.id);
+  const { rows } = await pool.query("SELECT count(*)::int AS n FROM projects WHERE client_id = $1", [clientId]);
+  if (rows[0].n > 0)
+    throw new HttpError(409, `This client has ${rows[0].n} project${rows[0].n === 1 ? "" : "s"}. Move them to another client first.`);
+  await pool.query("DELETE FROM clients WHERE id = $1", [clientId]); // folders defaulting to it are set to none
+  res.status(204).end();
 }));
 
 // ---------- Folders ----------

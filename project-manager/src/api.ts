@@ -5,6 +5,9 @@ export type HardwareStatus = "needed" | "ordered" | "shipped" | "delivered";
 export interface Client {
   id: number;
   name: string;
+  open_count: number;
+  total_count: number;
+  default_folders: string[];
 }
 
 export interface Folder {
@@ -140,6 +143,9 @@ const send = (method: string, body?: unknown): RequestInit => ({
 export const api = {
   summary: () => request<Summary>("/api/summary"),
   clients: () => request<Client[]>("/api/clients"),
+  createClient: (name: string) => request<Client>("/api/clients", send("POST", { name })),
+  renameClient: (id: number, name: string) => request<Client>(`/api/clients/${id}`, send("PATCH", { name })),
+  deleteClient: (id: number) => request<void>(`/api/clients/${id}`, send("DELETE")),
   folders: () => request<Folder[]>("/api/folders"),
   createFolder: (data: { name: string; color: string; client_id: number | null }) =>
     request<Folder>("/api/folders", send("POST", data)),
